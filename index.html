@@ -1,180 +1,315 @@
 <!DOCTYPE html>
 <html lang="fa" dir="rtl">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>HivoConnect | پروکسی یاب حرفه‌ای</title>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>پروکسی یاب تلگرام</title>
   <script src="https://cdn.tailwindcss.com"></script>
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
   <style>
-    @import url('https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;600;800&display=swap');
-    body {
-      font-family: 'Vazirmatn', sans-serif;
-      background-color: #010409;
-      color: #e6edf3;
+    @import url('https://fonts.googleapis.com/css2?family=Vazirmatn:wght@300;400;500;600;700;800&display=swap');
+    :root {
+      --bg-color: #010409;
+      --card-bg-color: #0d1117;
+      --border-color: rgba(255, 255, 255, 0.1);
+      --text-color: #e6edf3;
+      --text-secondary-color: #7d8590;
+      --accent-color: #2f81f7;
+      --success-color: #238636;
+      --warning-color: #f59e0b;
+      --danger-color: #da3633;
+      --glow-color: rgba(47, 129, 247, 0.7);
     }
-    .btn {
-      background-color: #2f81f7;
-      color: white;
-      padding: 0.75rem 1.5rem;
-      border-radius: 8px;
-      font-weight: 600;
-      transition: all 0.3s ease;
-    }
-    .btn:hover {
-      background-color: #1f6feb;
-      box-shadow: 0 0 10px rgba(47, 129, 247, 0.5);
-    }
-    .proxy-card {
-      background-color: #0d1117;
-      border: 1px solid rgba(255, 255, 255, 0.1);
-      border-radius: 12px;
-      padding: 24px;
-      margin-bottom: 24px;
-    }
+    * { font-family: 'Vazirmatn', sans-serif; }
+    body { background-color: var(--bg-color); color: var(--text-color); overflow-x: hidden; }
+    .proxy-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(370px, 1fr)); gap: 24px; }
+    .proxy-card { background-color: var(--card-bg-color); border: 1px solid var(--border-color); border-radius: 12px; padding: 24px; position: relative; overflow: hidden; transition: transform 0.3s ease, box-shadow 0.3s ease, border-color 0.3s ease; }
+    .proxy-card::before { content: ""; position: absolute; top: 0; left: 0; width: 100%; height: 100%; border-radius: 12px; background: radial-gradient(600px circle at var(--mouse-x) var(--mouse-y), var(--glow-color), transparent 40%); opacity: 0; transition: opacity 0.4s ease-out; z-index: 0; }
+    .proxy-card:hover::before { opacity: 0.1; }
+    .proxy-card:hover { transform: translateY(-5px); box-shadow: 0 10px 30px rgba(0,0,0,0.3); border-color: rgba(47, 129, 247, 0.4); }
+    .card-content { position: relative; z-index: 1; }
+    .btn { background: rgba(255, 255, 255, 0.05); color: var(--text-color); border: 1px solid var(--border-color); border-radius: 8px; font-weight: 600; transition: all 0.2s ease; cursor: pointer; position: relative; overflow: hidden; }
+    .btn:hover { background: rgba(255, 255, 255, 0.1); border-color: var(--accent-color); color: white; }
+    .btn-primary { background: var(--accent-color); border-color: var(--accent-color); color: #fff; }
+    .btn-primary:hover { background: #1f6feb; box-shadow: 0 0 15px rgba(47, 129, 247, 0.5); }
+    .btn-success { background: var(--success-color); border-color: var(--success-color); color: #fff; }
+    .btn-success:hover { background: #2ea043; box-shadow: 0 0 15px rgba(35, 134, 54, 0.5); }
+    .btn-warning { background: var(--warning-color); border-color: var(--warning-color); color: #fff; }
+    .btn-warning:hover { background: #fbbf24; box-shadow: 0 0 15px rgba(245, 158, 11, 0.5); }
+    .status-badge { display: inline-flex; align-items: center; gap: 6px; padding: 4px 12px; border-radius: 20px; font-size: 12px; font-weight: 500; background: rgba(0,0,0,0.3); border: 1px solid transparent; }
+    .status-good { color: #3fb950; border-color: #3fb950; }
+    .status-medium { color: #d29922; border-color: #d29922; }
+    .status-bad { color: #f85149; border-color: #f85149; }
+    .status-unknown { color: var(--text-secondary-color); border-color: var(--text-secondary-color); }
+    .pulsing-dot { animation: pulse 2s infinite; }
+    @keyframes pulse { 0%, 100% { box-shadow: 0 0 0 0 rgba(63, 185, 80, 0.7); } 50% { box-shadow: 0 0 0 8px rgba(63, 185, 80, 0); } }
+    .loading-spinner { width: 20px; height: 20px; border: 2px solid var(--border-color); border-radius: 50%; border-top-color: var(--accent-color); animation: spin 1s ease-in-out infinite; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .fade-in-up { animation: fadeInUp 0.6s ease-out forwards; opacity: 0; }
+    @keyframes fadeInUp { from { opacity: 0; transform: translateY(25px); } to { opacity: 1; transform: translateY(0); } }
+    .hidden { display: none !important; }
+    @media (max-width: 768px) { .proxy-grid { grid-template-columns: 1fr; } }
+    ::-webkit-scrollbar { width: 8px; }
+    ::-webkit-scrollbar-track { background: var(--bg-color); }
+    ::-webkit-scrollbar-thumb { background: #21262d; border-radius: 4px; border: 1px solid #30363d; }
   </style>
 </head>
-<body class="px-4 py-8">
-  <header class="text-center mb-12">
-    <h1 class="text-4xl font-extrabold text-white mb-4">HivoConnect</h1>
-    <p class="text-lg text-slate-400">مدیریت حرفه‌ای پروکسی‌های ابری با رابط کاربری لوکس</p>
-  </header>
-
-  <section id="adminPanel" class="max-w-2xl mx-auto mb-12">
-    <h2 class="text-xl font-bold mb-4">افزودن کانفیگ جدید</h2>
-    <form id="adminForm" class="space-y-4">
-      <input id="server" type="text" placeholder="آدرس سرور" required class="w-full p-2 bg-gray-900 border border-gray-700 rounded-md text-white" />
-      <input id="port" type="number" placeholder="پورت" required class="w-full p-2 bg-gray-900 border border-gray-700 rounded-md text-white" />
-      <input id="secret" type="text" placeholder="رمز یا UUID" required class="w-full p-2 bg-gray-900 border border-gray-700 rounded-md text-white" />
-      <input id="country" type="text" placeholder="کشور" required class="w-full p-2 bg-gray-900 border border-gray-700 rounded-md text-white" />
-      <select id="proxyType" class="w-full p-2 bg-gray-900 border border-gray-700 rounded-md text-white">
-        <option value="vless">VLESS</option>
-        <option value="ss">Shadowsocks</option>
-      </select>
-      <button type="submit" class="btn w-full">افزودن</button>
-    </form>
-
-    <div class="mt-8">
-      <h2 class="text-xl font-bold mb-4">بارگذاری فایل کانفیگ‌ها</h2>
-      <input type="file" id="configFile" accept=".txt" class="w-full p-2 bg-gray-900 border border-gray-700 rounded-md text-white" />
-      <button id="uploadBtn" class="btn w-full mt-4">بارگذاری فایل</button>
+<body>
+<!-- Welcome Modal -->
+  <div id="welcomeModal" class="welcome-modal-overlay hidden">
+    <div class="welcome-modal-content">
+      <button id="closeWelcomeModal" class="welcome-modal-close">&times;</button>
+      <div class="welcome-modal-icon">
+        <i class="fa-solid fa-rocket-launch"></i>
+      </div>
+      <h2 class="welcome-modal-title">به پروکسی یاب خوش آمدید!</h2>
+      <p class="welcome-modal-text">نسل جدید پروکسی‌های امن و پرسرعت</p>
+      <a href="https://t.me/Hivo_Configs" target="_blank" class="welcome-modal-link">
+        <i class="fa-brands fa-telegram ml-2"></i> عضویت در کانال تلگرام
+      </a>
     </div>
-  </section>
+  </div>
 
-  <section id="proxyList" class="max-w-4xl mx-auto"></section>
+  <!-- Admin Modal -->
+  <div id="adminModal" class="welcome-modal-overlay hidden">
+    <div class="welcome-modal-content">
+      <button id="closeAdminModal" class="welcome-modal-close">&times;</button>
+      <h2 class="welcome-modal-title">افزودن کانفیگ جدید</h2>
+      <form id="adminForm" class="space-y-4">
+        <div>
+          <label class="block text-sm text-slate-400 mb-1">نوع پروکسی</label>
+          <select id="proxyType" class="w-full p-2 bg-gray-900 border border-gray-700 rounded-md text-white">
+            <option value="vless">VLESS</option>
+            <option value="ss">Shadowsocks</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-sm text-slate-400 mb-1">آدرس سرور</label>
+          <input id="server" type="text" class="w-full p-2 bg-gray-900 border border-gray-700 rounded-md text-white" required>
+        </div>
+        <div>
+          <label class="block text-sm text-slate-400 mb-1">پورت</label>
+          <input id="port" type="number" class="w-full p-2 bg-gray-900 border border-gray-700 rounded-md text-white" required>
+        </div>
+        <div>
+          <label class="block text-sm text-slate-400 mb-1">کلید امنیتی</label>
+          <input id="secret" type="text" class="w-full p-2 bg-gray-900 border border-gray-700 rounded-md text-white" required>
+        </div>
+        <div>
+          <label class="block text-sm text-slate-400 mb-1">کشور</label>
+          <input id="country" type="text" class="w-full p-2 bg-gray-900 border border-gray-700 rounded-md text-white" required>
+        </div>
+        <div>
+          <label class="block text-sm text-slate-400 mb-1">بارگذاری فایل کانفیگ</label>
+          <input id="configFile" type="file" accept=".json" class="w-full p-2 bg-gray-900 border border-gray-700 rounded-md text-white">
+        </div>
+        <button type="submit" class="btn btn-primary w-full py-2">افزودن دستی</button>
+      </form>
+    </div>
+  </div>
 
-  <script>
-    let allProxies = [];
-    let visibleProxies = [];
-    const perPage = 20;
+  <!-- Main Content -->
+  <main class="container mx-auto px-4 py-8 md:py-12 relative z-10">
+    <header class="text-center mb-12 fade-in-up">
+      <div class="inline-block p-4 bg-gray-900/50 rounded-full mb-6 border border-gray-800 hover:scale-105 hover:shadow-2xl hover:shadow-sky-500/20 transition-all duration-300">
+        <i class="fa-solid fa-user-secret text-4xl text-white"></i>
+      </div>
+      <h1 class="text-4xl md:text-5xl font-extrabold text-white mb-4 bg-clip-text text-transparent bg-gradient-to-r from-sky-400 to-cyan-300">
+        پروکسی یاب تلگرام
+      </h1>
+      <p class="text-lg md:text-xl text-slate-400 max-w-2xl mx-auto">
+        نسل جدید دسترسی به پروکسی‌های امن و پرسرعت
+      </p>
+    </header>
 
-    const elements = {
-      adminForm: document.getElementById('adminForm'),
-      configFile: document.getElementById('configFile'),
-      uploadBtn: document.getElementById('uploadBtn'),
-      proxyList: document.getElementById('proxyList'),
-    };
-
-    const renderProxies = () => {
-      elements.proxyList.innerHTML = '';
-      visibleProxies.forEach((proxy, index) => {
-        const card = document.createElement('div');
-        card.className = 'proxy-card';
-        card.innerHTML = `
-          <div class="space-y-2">
-            <h3 class="text-lg font-bold text-white">${proxy.server}</h3>
-            <p class="text-sm text-slate-400">پورت: ${proxy.port}</p>
-            <p class="text-sm text-slate-400">نوع: ${proxy.type}</p>
-            <p class="text-sm text-slate-400">کشور: ${proxy.country}</p>
-            <p class="text-xs bg-gray-800 p-2 rounded-md break-all text-slate-300 font-mono">${proxy.type}://${proxy.secret}@${proxy.server}:${proxy.port}</p>
+    <section id="control-panel" class="proxy-card p-6 mb-8 fade-in-up" style="animation-delay: 0.2s;">
+      <div class="card-content">
+        <div class="flex flex-col md:flex-row gap-6 items-center justify-between">
+          <button id="refreshBtn" class="btn btn-primary w-full md:w-auto px-6 py-3 flex items-center gap-2">
+            <i id="refreshIcon" class="fa-solid fa-rotate btn-icon transition-transform duration-300"></i>
+            <span>بارگذاری مجدد</span>
+          </button>
+          <div class="flex gap-6 items-center">
+            <div class="text-center">
+              <div class="text-2xl font-bold text-white" id="proxyCount">0</div>
+              <div class="text-sm text-slate-400">کل پروکسی‌ها</div>
+            </div>
+            <div class="text-center">
+              <div class="text-2xl font-bold text-green-400" id="activeCount">0</div>
+              <div class="text-sm text-slate-400">فعال</div>
+            </div>
           </div>
-        `;
-        elements.proxyList.appendChild(card);
+          <button id="testAllBtn" class="btn btn-success w-full md:w-auto px-6 py-3 flex items-center gap-2">
+            <i class="fa-solid fa-bolt-lightning btn-icon transition-transform duration-300"></i>
+            <span>تست همه</span>
+          </button>
+          <button id="adminBtn" class="btn btn-warning w-full md:w-auto px-6 py-3 flex items-center gap-2">
+            <i class="fa-solid fa-gear btn-icon transition-transform duration-300"></i>
+            <span>مدیریت</span>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <div id="status" class="text-center mb-8 hidden">
+      <div class="inline-flex items-center gap-3 text-slate-300">
+        <div class="loading-spinner"></div>
+        <span class="font-medium">در حال بارگذاری و تست پروکسی‌ها...</span>
+      </div>
+    </div>
+
+    <div id="proxyList" class="proxy-grid"></div>
+
+    <div id="loadMoreContainer" class="text-center mt-8 hidden">
+      <button id="loadMoreBtn" class="btn px-8 py-3 text-base font-semibold">
+        <i class="fa-solid fa-chevron-down mr-2 btn-icon"></i> نمایش بیشتر
+      </button>
+    </div>
+  </main>
+<script>
+const STORAGE_KEY = 'proxyConfigs';
+let allProxies = [];
+let visibleProxies = [];
+let isLoading = false;
+const perPage = 9;
+
+const elements = {
+  refreshBtn: document.getElementById('refreshBtn'),
+  testAllBtn: document.getElementById('testAllBtn'),
+  refreshIcon: document.getElementById('refreshIcon'),
+  proxyCount: document.getElementById('proxyCount'),
+  activeCount: document.getElementById('activeCount'),
+  status: document.getElementById('status'),
+  proxyList: document.getElementById('proxyList'),
+  loadMoreContainer: document.getElementById('loadMoreContainer'),
+  loadMoreBtn: document.getElementById('loadMoreBtn'),
+  adminBtn: document.getElementById('adminBtn'),
+  adminModal: document.getElementById('adminModal'),
+  closeAdminModal: document.getElementById('closeAdminModal'),
+  adminForm: document.getElementById('adminForm'),
+  server: document.getElementById('server'),
+  port: document.getElementById('port'),
+  secret: document.getElementById('secret'),
+  country: document.getElementById('country'),
+  proxyType: document.getElementById('proxyType'),
+  configFile: document.getElementById('configFile')
+};
+
+const saveProxiesToStorage = () => {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(allProxies));
+};
+
+const loadProxiesFromStorage = () => {
+  const saved = localStorage.getItem(STORAGE_KEY);
+  if (saved) {
+    allProxies = JSON.parse(saved);
+  } else {
+    allProxies = [
+      { id: 0, server: "172.67.154.101", port: 443, secret: "5d8b1149-8f78-4154-a647-16563ec99c8a", country: 'NA', type: 'vless', ping: null, status: 'unknown' },
+      { id: 1, server: "104.21.87.98", port: 443, secret: "89b3cbba-e6ac-485a-9481-976a0415eab9", country: 'NA', type: 'vless', ping: null, status: 'unknown' }
+    ];
+  }
+  visibleProxies = allProxies.slice(0, perPage);
+  renderProxies();
+  updateCounts();
+  updateLoadMoreButton();
+  setLoadingState(false);
+  showToastNotification('✅ پروکسی‌ها بارگذاری شدند.', 'success');
+};
+
+const showAdminModal = () => {
+  const savedAuth = localStorage.getItem('adminAuth');
+  if (savedAuth === 'true') {
+    elements.adminModal.classList.remove('hidden');
+    return;
+  }
+  const password = prompt('رمز مدیر را وارد کنید:');
+  if (password === 'Hivaasadi') {
+    localStorage.setItem('adminAuth', 'true');
+    elements.adminModal.classList.remove('hidden');
+  } else {
+    showToastNotification('❌ رمز اشتباه است!', 'error');
+  }
+};
+
+const hideAdminModal = () => {
+  elements.adminModal.classList.add('hidden');
+};
+
+elements.adminForm.addEventListener('submit', (e) => {
+  e.preventDefault();
+  const proxy = {
+    id: allProxies.length,
+    server: elements.server.value,
+    port: parseInt(elements.port.value),
+    secret: elements.secret.value,
+    country: elements.country.value,
+    type: elements.proxyType.value,
+    ping: null,
+    status: 'unknown'
+  };
+  allProxies.push(proxy);
+  if (visibleProxies.length < perPage) visibleProxies.push(proxy);
+  renderProxies();
+  updateCounts();
+  updateLoadMoreButton();
+  saveProxiesToStorage();
+  showToastNotification('✅ کانفیگ جدید اضافه شد.', 'success');
+  hideAdminModal();
+  elements.adminForm.reset();
+});
+
+elements.configFile.addEventListener('change', (e) => {
+  const file = e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = (event) => {
+    try {
+      const configs = JSON.parse(event.target.result);
+      if (!Array.isArray(configs)) throw new Error();
+      configs.forEach((cfg, i) => {
+        const proxy = {
+          id: allProxies.length + i,
+          server: cfg.server,
+          port: parseInt(cfg.port),
+          secret: cfg.secret,
+          country: cfg.country,
+          type: cfg.type,
+          ping: null,
+          status: 'unknown'
+        };
+        allProxies.push(proxy);
+        if (visibleProxies.length < perPage) visibleProxies.push(proxy);
       });
-    };
-
-    const showToast = (message, type = 'success') => {
-      const colors = {
-        success: 'bg-green-600',
-        error: 'bg-red-600',
-        info: 'bg-blue-600',
-      };
-      const toast = document.createElement('div');
-      toast.className = `fixed top-5 right-5 px-4 py-2 rounded-lg text-white font-semibold ${colors[type]}`;
-      toast.textContent = message;
-      document.body.appendChild(toast);
-      setTimeout(() => toast.remove(), 3000);
-    };
-
-    elements.adminForm.addEventListener('submit', (e) => {
-      e.preventDefault();
-      const proxy = {
-        id: allProxies.length,
-        server: adminForm.server.value,
-        port: parseInt(adminForm.port.value),
-        secret: adminForm.secret.value,
-        country: adminForm.country.value,
-        type: adminForm.proxyType.value,
-      };
-      allProxies.push(proxy);
-      visibleProxies.push(proxy);
       renderProxies();
-      showToast('✅ کانفیگ جدید اضافه شد.');
-      adminForm.reset();
-    });
+      updateCounts();
+      updateLoadMoreButton();
+      saveProxiesToStorage();
+      showToastNotification('✅ کانفیگ‌ها از فایل اضافه شدند.', 'success');
+    } catch {
+      showToastNotification('❌ خطا در خواندن فایل!', 'error');
+    }
+  };
+  reader.readAsText(file);
+});
 
-    elements.uploadBtn.addEventListener('click', () => {
-      const file = elements.configFile.files[0];
-      if (!file) return showToast('❌ هیچ فایلی انتخاب نشده.', 'error');
+elements.refreshBtn.addEventListener('click', loadProxiesFromStorage);
+elements.testAllBtn.addEventListener('click', () => Promise.all(visibleProxies.map(p => testPing(p.id))));
+elements.loadMoreBtn.addEventListener('click', () => {
+  const currentLength = visibleProxies.length;
+  const newProxies = allProxies.slice(currentLength, currentLength + perPage);
+  visibleProxies.push(...newProxies);
+  renderProxies();
+  updateLoadMoreButton();
+});
+elements.adminBtn.addEventListener('click', showAdminModal);
+elements.closeAdminModal.addEventListener('click', hideAdminModal);
+elements.adminModal.addEventListener('click', (e) => { if (e.target === elements.adminModal) hideAdminModal(); });
 
-      const reader = new FileReader();
-      reader.onload = (e) => {
-        const content = e.target.result;
-        const lines = content.split('\n').filter(line => line.trim() !== '');
-        let addedCount = 0;
-
-        lines.forEach((line, index) => {
-          let type = line.startsWith('vless://') ? 'vless' : line.startsWith('ss://') ? 'ss' : 'unknown';
-          let server = '', port = '', secret = '', country = 'NA';
-
-          try {
-            if (type === 'vless') {
-              const [_, rest] = line.split('vless://');
-              const [secretPart, hostPart] = rest.split('@');
-              secret = secretPart;
-              [server, port] = hostPart.split(':');
-            } else if (type === 'ss') {
-              const [_, rest] = line.split('ss://');
-              const [secretPart, hostPart] = rest.split('@');
-              secret = secretPart;
-              [server, port] = hostPart.split(':');
-            } else {
-              throw new Error('نوع ناشناخته');
-            }
-
-            const proxy = {
-              id: allProxies.length,
-              server,
-              port: parseInt(port),
-              secret,
-              country,
-              type,
-            };
-
-            allProxies.push(proxy);
-            if (visibleProxies.length < perPage) visibleProxies.push(proxy);
-            addedCount++;
-          } catch (err) {
-            console.warn(`خطا در خط ${index + 1}:`, line);
-          }
-        });
-
-        renderProxies();
-        showToast(`✅ ${addedCount} کانفیگ از فایل اضافه شد.`);
-      };
-
-      reader.readAsText(file);
-    });
-  </script>
+window.addEventListener('load', () => {
+  loadProxiesFromStorage();
+  setTimeout(() => document.getElementById('welcomeModal')?.classList.remove('hidden'), 700);
+});
+</script>
 </body>
 </html>
