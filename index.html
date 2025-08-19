@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>HivoConnect | پروکسی یاب حرفه‌ای</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;600;800&display=swap');
+    body {
+      font-family: 'Vazirmatn', sans-serif;
+      background-color: #010409;
+      color: #e6edf3;
+    }
+    .btn {
+      background-color: #2f81f7;
+      color: white;
+      padding: 0.75rem 1.5rem;
+      border-radius: 8px;
+      font-weight: 600;
+      transition: all 0.3s ease;
+    }
+    .btn:hover {
+      background-color: #1f6feb;
+      box-shadow: 0 0 10px rgba(47, 129, 247, 0.5);
+    }
+    .proxy-card {
+      background-color: #0d1117;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 12px;
+      padding: 24px;
+      margin-bottom: 24px;
+    }
+  </style>
+</head>
+<body class="px-4 py-8">
+  <header class="text-center mb-12">
+    <h1 class="text-4xl font-extrabold text-white mb-4">HivoConnect</h1>
+    <p class="text-lg text-slate-400">مدیریت حرفه‌ای پروکسی‌های ابری با رابط کاربری لوکس</p>
+  </header>
+
+  <section id="adminPanel" class="max-w-2xl mx-auto mb-12">
+    <h2 class="text-xl font-bold mb-4">افزودن کانفیگ جدید</h2>
+    <form id="adminForm" class="space-y-4">
+      <input id="server" type="text" placeholder="آدرس سرور" required class="w-full p-2 bg-gray-900 border border-gray-700 rounded-md text-white" />
+      <input id="port" type="number" placeholder="پورت" required class="w-full p-2 bg-gray-900 border border-gray-700 rounded-md text-white" />
+      <input id="secret" type="text" placeholder="رمز یا UUID" required class="w-full p-2 bg-gray-900 border border-gray-700 rounded-md text-white" />
+      <input id="country" type="text" placeholder="کشور" required class="w-full p-2 bg-gray-900 border border-gray-700 rounded-md text-white" />
+      <select id="proxyType" class="w-full p-2 bg-gray-900 border border-gray-700 rounded-md text-white">
+        <option value="vless">VLESS</option>
+        <option value="ss">Shadowsocks</option>
+      </select>
+      <button type="submit" class="btn w-full">افزودن</button>
+    </form>
+
+    <div class="mt-8">
+      <h2 class="text-xl font-bold mb-4">بارگذاری فایل کانفیگ‌ها</h2>
+      <input type="file" id="configFile" accept=".txt" class="w-full p-2 bg-gray-900 border border-gray-700 rounded-md text-white" />
+      <button id="uploadBtn" class="btn w-full mt-4">بارگذاری فایل</button>
+    </div>
+  </section>
+
+  <section id="proxyList" class="max-w-4xl mx-auto"></section>
+
+  <script>
+    let allProxies = [];
+    let visibleProxies = [];
+    const perPage = 20;
+
+    const elements = {
+      adminForm: document.getElementById('adminForm'),
+      configFile: document.getElementById('configFile'),
+      uploadBtn: document.getElementById('uploadBtn'),
+      proxyList: document.getElementById('proxyList'),
+    };
+
+    const renderProxies = () => {
+      elements.proxyList.innerHTML = '';
+      visibleProxies.forEach((proxy, index) => {
+        const card = document.createElement('div');
+        card.className = 'proxy-card';
+        card.innerHTML = `
+          <div class="space-y-2">
+            <h3 class="text-lg font-bold text-white">${proxy.server}</h3>
+            <p class="text-sm text-slate-400">پورت: ${proxy.port}</p>
+            <p class="text-sm text-slate-400">نوع: ${proxy.type}</p>
+            <p class="text-sm text-slate-400">کشور: ${proxy.country}</p>
+            <p class="text-xs bg-gray-800 p-2 rounded-md break-all text-slate-300 font-mono">${proxy.type}://${proxy.secret}@${proxy.server}:${proxy.port}</p>
+          </div>
+        `;
+        elements.proxyList.appendChild(card);
+      });
+    };
+
+    const showToast = (message, type = 'success') => {
+      const colors = {
+        success: 'bg-green-600',
+        error: 'bg-red-600',
+        info: 'bg-blue-600',
+      };
+      const toast = document.createElement('div');
+      toast.className = `fixed top-5 right-5 px-4 py-2 rounded-lg text-white font-semibold ${colors[type]}`;
+      toast.textContent = message;
+      document.body.appendChild(toast);
+      setTimeout(() => toast.remove(), 3000);
+    };
+
+    elements.adminForm.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const proxy = {
+        id: allProxies.length,
+        server: adminForm.server.value,
+        port: parseInt(adminForm.port.value),
+        secret: adminForm.secret.value,
+        country: adminForm.country.value,
+        type: adminForm.proxyType.value,
+      };
+      allProxies.push(proxy);
+      visibleProxies.push(proxy);
+      renderProxies();
+      showToast('✅ کانفیگ جدید اضافه شد.');
+      adminForm.reset();
+    });
+
+    elements.uploadBtn.addEventListener('click', () => {
+      const file = elements.configFile.files[0];
+      if (!file) return showToast('❌ هیچ فایلی انتخاب نشده.', 'error');
+
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        const content = e.target.result;
+        const lines = content.split('\n').filter(line => line.trim() !== '');
+        let addedCount = 0;
+
+        lines.forEach((line, index) => {
+          let type = line.startsWith('vless://') ? 'vless' : line.startsWith('ss://') ? 'ss' : 'unknown';
+          let server = '', port = '', secret = '', country = 'NA';
+
+          try {
+            if (type === 'vless') {
+              const [_, rest] = line.split('vless://');
+              const [secretPart, hostPart] = rest.split('@');
+              secret = secretPart;
+              [server, port] = hostPart.split(':');
+            } else if (type === 'ss') {
+              const [_, rest] = line.split('ss://');
+              const [secretPart, hostPart] = rest.split('@');
+              secret = secretPart;
+              [server, port] = hostPart.split(':');
+            } else {
+              throw new Error('نوع ناشناخته');
+            }
+
+            const proxy = {
+              id: allProxies.length,
+              server,
+              port: parseInt(port),
+              secret,
+              country,
+              type,
+            };
+
+            allProxies.push(proxy);
+            if (visibleProxies.length < perPage) visibleProxies.push(proxy);
+            addedCount++;
+          } catch (err) {
+            console.warn(`خطا در خط ${index + 1}:`, line);
+          }
+        });
+
+        renderProxies();
+        showToast(`✅ ${addedCount} کانفیگ از فایل اضافه شد.`);
+      };
+
+      reader.readAsText(file);
+    });
+  </script>
+</body>
+</html>
